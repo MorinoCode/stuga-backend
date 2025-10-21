@@ -1,0 +1,173 @@
+service: stuga-backend
+frameworkVersion: "4"
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: eu-north-1
+
+  environment:
+    USERS_TABLE: stuga-backend-users-dev
+    EXPENSES_TABLE: stuga-backend-expenses-dev
+    NOTES_TABLE: stuga-backend-notes-dev
+
+  iamRoleStatements:
+    - Effect: Allow
+      Action:
+        - dynamodb:GetItem
+        - dynamodb:PutItem
+        - dynamodb:Query
+        - dynamodb:Scan
+        - dynamodb:UpdateItem
+        - dynamodb:DeleteItem
+      Resource:
+        - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${self:provider.environment.USERS_TABLE}
+        - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${self:provider.environment.EXPENSES_TABLE}
+        - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${self:provider.environment.NOTES_TABLE}
+        - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${self:provider.environment.USERS_TABLE}/index/*
+        - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${self:provider.environment.EXPENSES_TABLE}/index/*
+        - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${self:provider.environment.NOTES_TABLE}/index/*
+
+  httpApi:
+    cors:
+      allowedOrigins:
+        - "*"
+      allowedMethods:
+        - GET
+        - POST
+        - OPTIONS
+      allowedHeaders:
+        - Content-Type
+        - Authorization
+
+functions:
+  # ---------- Auth ----------
+  signup:
+    handler: src/handlers/signup.handler
+    events:
+      - httpApi:
+          path: /signup
+          method: post
+
+  login:
+    handler: src/handlers/login.handler
+    events:
+      - httpApi:
+          path: /login
+          method: post
+
+  # ---------- Friends ----------
+  getFriends:
+    handler: src/handlers/getFriends.handler
+    events:
+      - httpApi:
+          path: /friends
+          method: get
+
+  # ---------- Expenses ----------
+  getExpenses:
+    handler: src/handlers/getExpenses.handler
+    events:
+      - httpApi:
+          path: /expenses
+          method: get
+
+  addExpense:
+    handler: src/handlers/addExpense.handler
+    events:
+      - httpApi:
+          path: /expenses
+          method: post
+  getUsers:
+    handler: src/handlers/getUsers.handler
+    events:
+      - httpApi:
+          path: /users
+          method: get
+
+  # ---------- Summary ----------
+  getSummary:
+    handler: src/handlers/getSummary.handler
+    events:
+      - httpApi:
+          path: /summary
+          method: get
+
+  # ---------- Notes ----------
+  getNotes:
+    handler: src/handlers/getNotes.handler
+    events:
+      - httpApi:
+          path: /notes
+          method: get
+
+  addNote:
+    handler: src/handlers/addNote.handler
+    events:
+      - httpApi:
+          path: /notes
+          method: post
+
+  # ---------- Global OPTIONS handler (CORS fallback) ----------
+  corsOptions:
+    handler: src/handlers/corsOptions.handler
+    events:
+      - httpApi:
+          path: /{proxy+}
+          method: options
+
+resources:
+  Resources:
+    UsersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.USERS_TABLE}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+
+    ExpensesTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.EXPENSES_TABLE}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: expenseId
+            AttributeType: S
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: expenseId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: byUser
+            KeySchema:
+              - AttributeName: userId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+
+    NotesTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.NOTES_TABLE}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: noteId
+            AttributeType: S
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: noteId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: byUser
+            KeySchema:
+              - AttributeName: userId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL

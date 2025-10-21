@@ -1,0 +1,4 @@
+import { ScanCommand } from '@aws-sdk/lib-dynamodb'
+import { ddb, EXPENSES_TABLE, USERS_TABLE } from '../db/dynamo.js'
+import { ok, bad } from '../utils/response.js'
+export const handler = async ()=>{ try{ const [u,e]=await Promise.all([ ddb.send(new ScanCommand({TableName:USERS_TABLE})), ddb.send(new ScanCommand({TableName:EXPENSES_TABLE})) ]); const users=u.Items||[]; const ex=e.Items||[]; const totals={}; users.forEach(x=>totals[x.userId]=0); ex.forEach(x=> totals[x.userId]=(totals[x.userId]||0)+Number(x.amount||0)); const total=Object.values(totals).reduce((a,b)=>a+b,0); const perHead = users.length? total / users.length : 0; const result = users.map(x=>({userId:x.userId,name:x.name,avatarUrl:x.avatarUrl,spent:totals[x.userId]||0,balance:(totals[x.userId]||0)-perHead})); return ok({ total, perHead, users: result }) }catch(e){ return bad('failed to summarize',500) } }

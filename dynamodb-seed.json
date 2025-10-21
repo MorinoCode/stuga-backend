@@ -1,0 +1,35 @@
+{
+  "users": [
+    {
+      "userId": "morteza",
+      "name": "Morteza",
+      "avatarUrl": "https://i.pravatar.cc/150?img=1"
+    },
+    {
+      "userId": "sara",
+      "name": "Sara",
+      "avatarUrl": "https://i.pravatar.cc/150?img=2"
+    },
+    {
+      "userId": "ali",
+      "name": "Ali",
+      "avatarUrl": "https://i.pravatar.cc/150?img=3"
+    }
+  ],
+  "expenses": [
+    {
+      "expenseId": "seed1",
+      "userId": "morteza",
+      "amount": 120,
+      "note": "\u0642\u0647\u0648\u0647",
+      "createdAt": "2025-10-01T10:00:00.000Z"
+    },
+    {
+      "expenseId": "seed2",
+      "userId": "sara",
+      "amount": 80,
+      "note": "\u0646\u0627\u0646",
+      "createdAt": "2025-10-02T12:30:00.000Z"
+    }
+  ]
+}
